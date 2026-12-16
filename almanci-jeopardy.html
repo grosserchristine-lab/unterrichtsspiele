@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almancı-Jeopardy</title>
+<meta name="claude:search" content="Klickbares Quiz-Spielbrett im Jeopardy-Stil zum Roman „ALMANCI-Mädchen“ für den Deutschunterricht. Teams wählen Kacheln mit 100 bis 500 Punkten, beantworten die Frage mit dem Buch, und die Lehrkraft trägt die Punkte für jedes Team mit richtiger Antwort ein. Brett in Navy, Lavendel und Limettengelb mit Punktestand, Timer und einer Chamäleon-Kachel mit doppelten Punkten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+--bg:#15104b;--ink:#f5f2fb;--navy:#15104b;--board:#221a6b;--lav:#cec1f7;--lime:#d5f500;--pink:#f0a3d8;
+--used:#2c2478;--red:#f0a3d8;--gold:#d5f500;--card:#f5f2fb;--line:#cec1f7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,.num,.cat,.btn,.team b{font-family:Rubik,Inter,sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px max(16px,2.5vw);background:var(--navy);color:var(--ink);border-bottom:3px solid var(--lav)}
+header h1{font-size:clamp(26px,3.4vw,44px);line-height:1.05;margin:0;font-weight:800;flex:1 1 auto}
+header h1 small{display:block;font:500 15px/1.3 Inter,sans-serif;opacity:.85;margin-top:4px}
+.turn{background:var(--lime);color:var(--navy);border-radius:999px;padding:8px 18px;font:700 clamp(17px,1.8vw,22px) Rubik,sans-serif;display:flex;align-items:center;gap:8px}
+.turn span{color:var(--navy);text-decoration:underline 3px var(--pink);text-underline-offset:4px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{background:var(--lav);color:var(--navy);padding:0 14px;font-weight:600}
+.tools button:hover{background:var(--pink)}
+main{flex:1;display:flex;flex-direction:column;gap:12px;padding:12px max(16px,2.5vw)}
+#board{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;gap:8px;background:var(--board);padding:8px;border-radius:16px}
+.cat{background:var(--lime);color:var(--navy);font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;padding:10px 6px;border-radius:10px;font-size:clamp(14px,1.6vw,22px);line-height:1.1;min-height:64px}
+.tile{background:var(--lav);color:var(--navy);font:800 clamp(26px,4.2vw,58px) Rubik,sans-serif;text-shadow:none;min-height:clamp(64px,11vh,120px);border-radius:10px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.tile:hover{background:var(--pink)}
+.tile.used{background:var(--used);color:transparent;text-shadow:none;box-shadow:none;cursor:default}
+.tile.used::after{content:attr(data-who);color:#a99be6;font:600 clamp(12px,1.1vw,15px)/1.2 Inter,sans-serif;padding:0 4px}
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.team{background:var(--card);color:var(--navy);border:3px solid var(--card);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}
+.team.now{border-color:var(--pink);box-shadow:0 0 0 4px var(--pink)}
+.team b{font-size:clamp(16px,1.5vw,20px);font-weight:700;overflow-wrap:anywhere}
+.team .num{font-size:clamp(28px,3vw,42px);font-weight:800;color:var(--navy);grid-column:1;line-height:1}
+.team .adj{display:flex;gap:4px;grid-column:2;grid-row:1/3}
+.team .adj button{width:44px;background:var(--lav);color:var(--navy);font-weight:700}
+/* overlay */
+.ov{position:fixed;inset:0;background:var(--navy);display:none;z-index:10;overflow:auto;padding:max(16px,3vw)}
+.ov.on{display:block}
+.panel{max-width:1200px;margin:0 auto;color:#fff;display:flex;flex-direction:column;gap:18px;min-height:100%}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ptop .label{font:700 clamp(18px,2vw,26px) Rubik,sans-serif;color:var(--gold)}
+.hint{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 14px;font-weight:600}
+.qtext{font:700 clamp(28px,3.8vw,54px)/1.2 Rubik,sans-serif;margin:0}
+.steps{display:flex;gap:10px;flex-wrap:wrap;font-weight:600}
+.steps span{background:rgba(255,255,255,.1);padding:6px 12px;border-radius:8px}
+.timer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.clock{font:800 clamp(40px,5vw,72px) Rubik,sans-serif;min-width:4ch;color:#fff;font-variant-numeric:tabular-nums}
+.clock.end{color:var(--pink)}
+.btn{background:var(--lav);color:var(--navy);font-weight:700;padding:0 18px;font-size:18px}
+.btn.red{background:var(--lime);color:var(--navy)}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.ans{background:var(--card);color:var(--navy);border-radius:16px;padding:18px 22px;display:none}
+.ans.on{display:block}
+.ans p{margin:0;font:600 clamp(21px,2.4vw,32px)/1.3 Inter,sans-serif}
+.ans .src{margin-top:10px;font-size:18px;color:#5b47c9;font-weight:600}
+.award{display:none;flex-direction:column;gap:10px}
+.award.on{display:flex}
+.award h2{margin:0;font-size:22px}
+.marks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.mk{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:6px;justify-content:space-between}
+.mk b{font:700 18px Rubik,sans-serif;overflow-wrap:anywhere}
+.mk div{display:flex;gap:6px}
+.mk button{background:rgba(255,255,255,.16);color:#fff;font-weight:700;padding:0 12px}
+.mk button.sel{background:var(--lime);color:var(--navy)}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.cham{display:none;align-items:center;gap:14px;background:var(--pink);color:var(--navy);border-radius:16px;padding:10px 16px;font:700 clamp(18px,2vw,26px) Rubik,sans-serif}
+.cham.on{display:flex}
+.cham svg{width:90px;height:auto;flex:none}
+/* settings */
+.set{max-width:640px;margin:0 auto;background:var(--card);color:var(--navy);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.set h2{margin:0;font-size:26px}
+.set label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.set input,.set select{font:16px Inter,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);min-height:44px}
+.set .row{display:flex;gap:10px;flex-wrap:wrap}
+.set .row>*{flex:1 1 160px}
+.set .names{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.set .btn{background:var(--navy);color:var(--ink)}
+.set .btn.ghost{background:var(--lav);color:var(--navy)}
+.set .btn.red{background:var(--pink);color:var(--navy)}
+.note{font-size:14px;opacity:.8;margin:0}
+.chk{flex-direction:row!important;align-items:center;gap:10px!important}
+.chk input{width:22px;height:22px;min-height:0}
+@media(max-width:700px){#board{gap:4px;padding:4px}.cat{font-size:12px;min-height:52px;padding:4px}.tile{font-size:22px}}
+@media (prefers-reduced-motion:no-preference){.tile{transition:filter .15s}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="64" height="52" viewBox="0 0 120 96" aria-hidden="true"><use href="#chamSym"/></svg>
+  <h1>Almancı-Jeopardy<small>Tülin Sezgin: ALMANCI-Mädchen · Deutsch 9 E-Kurs</small></h1>
+  <div class="turn" id="turn">Am Zug: <span id="turnName"></span></div>
+  <div class="tools">
+    <button id="bUndo" title="Letzte Frage zurücknehmen">Rückgängig</button>
+    <button id="bSet">Teams &amp; Einstellungen</button>
+  </div>
+</header>
+<main>
+  <div id="board" aria-label="Spielbrett"></div>
+  <div id="teams" aria-label="Punktestand"></div>
+</main>
+
+<div class="ov" id="ovQ" role="dialog" aria-modal="true" aria-labelledby="qText">
+  <div class="panel">
+    <div class="ptop">
+      <div class="label" id="qLabel"></div>
+      <div class="hint" id="qHint"></div>
+    </div>
+    <div class="cham" id="qCham">
+      <svg viewBox="0 0 120 96" aria-hidden="true"><use href="#chamSym"/></svg>
+      <div>Chamäleon-Kachel! Diese Frage zählt doppelt.</div>
+    </div>
+    <p class="qtext" id="qText"></p>
+    <div class="steps"><span>1 · Einzelarbeit: im Buch suchen</span><span>2 · Gruppenantwort aufschreiben</span><span>3 · Antwort abgeben</span></div>
+    <div class="timer">
+      <div class="clock" id="clock">3:00</div>
+      <button class="btn" id="tStart">Start</button>
+      <button class="btn ghost" id="tPlus">+30 s</button>
+      <button class="btn ghost" id="tReset">Zurücksetzen</button>
+    </div>
+    <div class="ans" id="ans"><p id="aText"></p><div class="src" id="aSrc"></div></div>
+    <div class="award" id="award">
+      <h2>Welche Teams haben richtig geantwortet?</h2>
+      <div class="marks" id="marks"></div>
+    </div>
+    <div class="foot">
+      <button class="btn red" id="bShow">Lösung zeigen</button>
+      <button class="btn" id="bAward" hidden>Punkte eintragen</button>
+      <button class="btn ghost" id="bBack">Zurück zum Brett (Frage bleibt offen)</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovS" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="set">
+    <h2 id="sTitle">Teams &amp; Einstellungen</h2>
+    <div class="row">
+      <label>Anzahl Teams
+        <select id="sCount"></select>
+      </label>
+      <label>Bearbeitungszeit
+        <select id="sTime">
+          <option value="auto">nach Punktwert (2–4 Min.)</option>
+          <option value="120">immer 2 Min.</option>
+          <option value="180">immer 3 Min.</option>
+          <option value="240">immer 4 Min.</option>
+          <option value="300">immer 5 Min.</option>
+        </select>
+      </label>
+    </div>
+    <div class="names" id="sNames"></div>
+    <label class="chk"><input type="checkbox" id="sCham"> Chamäleon-Kachel (eine zufällige Kachel zählt doppelt)</label>
+    <label class="chk"><input type="checkbox" id="sHalf"> Halbe Punkte für teilweise richtige Antworten erlauben</label>
+    <p class="note">Der Spielstand wird in diesem Browser gespeichert. Nach einem Neuladen geht es an derselben Stelle weiter.</p>
+    <div class="row">
+      <button class="btn" id="sOk">Übernehmen</button>
+      <button class="btn red" id="sNew">Neues Spiel</button>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="chamSym" viewBox="0 0 120 96">
+    <path d="M20 70c-14 0-16-20-4-22 9-1 12 9 5 11-4 1-5-3-2-4" fill="none" stroke="#a3bb00" stroke-width="7" stroke-linecap="round"/>
+    <path d="M22 58c4-22 30-34 56-30 14 2 26 10 32 20 3 5 0 10-6 10H34c-6 0-12 4-12 0z" fill="#d5f500"/>
+    <path d="M30 56c10-10 30-14 50-10" stroke="#f0a3d8" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M44 44c4-6 10-8 16-7M62 40c4-4 9-5 14-3" stroke="#a3bb00" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M78 28c6-8 18-6 22 2" fill="#d5f500"/>
+    <circle cx="92" cy="38" r="9" fill="#fff" stroke="#a3bb00" stroke-width="3"/>
+    <circle cx="94" cy="38" r="4" fill="#15104b"/>
+    <path d="M40 68l-4 12M66 68l2 12" stroke="#a3bb00" stroke-width="6" stroke-linecap="round"/>
+    <path d="M104 52c4 2 8 2 11 0" stroke="#f0a3d8" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<script>
+{
+const DATA = [{"cat": "Wer ist das?", "qs": [{"q": "Unter welchem Künstlernamen kennen viele Tülin Sezgin aus den sozialen Medien? Nennt außerdem eine ihrer Kunstfiguren.", "hint": "Vorwissen (Name auch S. 73)", "a": "„Conny from the Block“. Kunstfiguren: Tief-einatmen-Petra, Gegen-alles-Gisela, Kussi-Doris oder Küken-Dilara (eine genügt).", "src": "Stunde 2 (Kunstfiguren); Anrede „Conny“: S. 73, Z. 7 f."}, {"q": "Wie heißt die Erzieherin, die Tülin am ersten Kita-Tag durch die Räume führt, und mit welchem Tier vergleicht Tülin sie?", "hint": "S. 28", "a": "Martina; Tülin nennt sie „Löwenfrau“.", "src": "S. 28, Z. 9–11"}, {"q": "Wer ist Frau Hedwig, und wie beschreibt Tülin ihr Aussehen?", "hint": "S. 106", "a": "Tülins Lehrerin am Gymnasium. Tülin findet sie „adrett“: Pullover, Lippenstift, Ohrringe und Nagellack passen perfekt zueinander.", "src": "S. 106, Z. 11–15"}, {"q": "Wer ist Frau Barthold, und was soll Tülin bei ihr in der Frühschicht lernen?", "hint": "S. 146", "a": "Tülins Vorgesetzte (Kassen-Chefin) in dem Geschäft, in dem die 18-jährige Tülin an der Kasse arbeitet. Sie erklärt Tülin, wie man Falschgeldbetrüger erkennt.", "src": "S. 146, Z. 15–18"}, {"q": "Die Familie kommt in der Türkei an. Wie reagieren Tülins Bruder und ihre Eltern, und was versteht die kleine Tülin dabei nicht?", "hint": "S. 49", "a": "Der Bruder jubelt, die Eltern weinen. Tülin versteht zunächst nicht, dass ihre Eltern vor Freude weinen.", "src": "S. 49, Z. 1–12"}]}, {"cat": "Wer sagt das?", "qs": [{"q": "„Wir sind nicht halb, wir sind doppelt.“ Wer schreibt das, und in welchem Teil des Buches steht der Satz?", "hint": "S. 7–9", "a": "Tülin Sezgin selbst, im Vorwort.", "src": "S. 9, Z. 7"}, {"q": "„Hallo, Tü-len.“ Wer sagt das zu wem, und was verrät die Schreibweise?", "hint": "S. 28", "a": "Anna, die Tülin vom Spielplatz kennt, begrüßt sie am ersten Kita-Tag. Die Schreibweise zeigt, dass Tülins Name falsch ausgesprochen wird.", "src": "S. 28, Z. 27 f.; auch S. 29, Z. 9"}, {"q": "„Aber ich bin ja auch Türkin, Frau Barthold.“ Wer sagt das, und warum?", "hint": "S. 147", "a": "Tülin zu ihrer Vorgesetzten an der Kasse. Sie widerspricht damit Frau Bartholds Behauptung, Falschgeldbetrüger seien meist Türken (und Menschen aus Jugoslawien oder Polen), denn diese betrifft auch sie selbst.", "src": "S. 147, Z. 4"}, {"q": "„Ich fühle mich so einsam.“ Der Satz steht in einer Nachricht an Tülin. In welcher Situation bekommt sie sie, und warum fühlt sich die Person so?", "hint": "S. 73", "a": "Nach dem Erdbeben in der Türkei schreiben ihr viele Almancıs. Die Person fühlt sich einsam, weil in Deutschland alles normal weiterläuft und niemand über das Erdbeben redet.", "src": "S. 73, Z. 9–11"}, {"q": "„Ich mache es kurz, Frau Tschetschkin.“ Wer sagt das zu wem, und was stimmt an der Anrede nicht?", "hint": "S. 106", "a": "Frau Hedwig zu Tülins Mutter beim Elternsprechtag. Sie spricht den Familiennamen falsch aus (Tülin ärgert sich, dass Deutsche ihn „ohne mal nachzufragen“ verunstalten). Ebenfalls richtig: Auch Tülins Vorname wird falsch ausgesprochen („Tülem“).", "src": "S. 106, Z. 19–22, Z. 28 und Z. 30"}]}, {"cat": "Zwischen den Sprachen", "qs": [{"q": "Was bedeutet das Wort „Almancı“, und wer benutzt es?", "hint": "Titel, Vorwissen", "a": "Etwa „Deutschländer(in)“. So nennen Menschen in der Türkei Türkinnen und Türken, die in Deutschland leben; gemeint ist: Sie gehören nicht mehr richtig dazu.", "src": "Buchtitel; Vorwort S. 7"}, {"q": "Übersetzt den Satz aus dem Vorwort: „Almanya’da yabancı, Türkiye’de Almancı.“", "hint": "S. 7", "a": "„In Deutschland Ausländerin, in der Türkei Almancı.“", "src": "S. 7, Z. 13–17"}, {"q": "Die jährliche Fahrt der Familie in die Türkei heißt „Sıla Yolu“. Was bedeutet das auf Deutsch?", "hint": "S. 42", "a": "„Heimatweg“.", "src": "S. 42, Z. 22–27"}, {"q": "Ergänzt den Satz über Tülins Sprachen: Sie denkt ___, spricht ___ und fühlt ___.", "hint": "S. 54", "a": "Sie denkt deutsch, spricht „deukisch“ und fühlt türkisch.", "src": "S. 54, Z. 22–25"}, {"q": "Wie nennt Tülin die Menschen in der Türkei, die die Almancıs abstempeln? Und mit welchem Wort beschreibt sie den Ort zwischen beiden Ländern, in dem die Almancıs leben?", "hint": "S. 73–74", "a": "„Türkei-Türken“ und „Zwischenreich“.", "src": "S. 73, Z. 26 – S. 74, Z. 4; S. 74, Z. 7"}]}, {"cat": "Werkzeugkasten", "qs": [{"q": "Tülin erzählt in der Ich-Form von ihrem eigenen Leben. Wie heißt diese Erzählform, und um welche Textsorte handelt es sich beim Buch?", "hint": "Fachwissen", "a": "Ich-Erzählerin (Ich-Erzählung); ein autobiografischer Roman (auch richtig: autobiografischer Text, Autobiografie).", "src": "ganzes Buch"}, {"q": "Tülins Lehrerin spricht von der „Mädelstruppe“ und sagt „dieses ständige Geschminke“. Wie wirkt diese Wortwahl?", "hint": "S. 107", "a": "Abwertend und herablassend: Die Mädchen erscheinen wie eine störende Bande, das Schminken wird als übertrieben und lästig dargestellt.", "src": "S. 107, Z. 22 und Z. 29"}, {"q": "„Zu Deutsch für die Türkei. Zu türkisch für Deutschland.“ Nennt zwei sprachliche Mittel.", "hint": "S. 7", "a": "Gegensatz (Antithese) und Parallelismus bzw. Wiederholung („Zu … für …“). Wirkung: Sie gehört in keinem der beiden Länder ganz dazu.", "src": "S. 7, Z. 13–17"}, {"q": "„… das war dann hier wohl: meine erste Kantinenerfahrung. Entzückend!“ Welches sprachliche Mittel ist das, und wer spricht hier: das Kind oder die Erwachsene?", "hint": "S. 30", "a": "Ironie: „Entzückend!“ ist nicht ernst gemeint. Es spricht die erwachsene Erzählerin, die mit Humor auf das Kind von damals zurückblickt.", "src": "S. 30, Z. 4–6"}, {"q": "„Auch wenn ich heute weiß, dass das der Inbegriff von Rassismus ist, beruhigte mich damals das Label, das mir Frau Barthold verpasste.“ Erklärt an diesem Satz den Unterschied zwischen erlebendem und erzählendem Ich.", "hint": "S. 147", "a": "Erlebendes Ich: die 18-jährige Tülin, die damals erleichtert ist („beruhigte mich damals“). Erzählendes Ich: die erwachsene Erzählerin, die heute rückblickend urteilt („heute weiß“: Rassismus).", "src": "S. 147, Z. 13–15"}]}, {"cat": "Zwischen zwei Welten", "qs": [{"q": "Ergänzt den Untertitel des Buches: „ALMANCI-Mädchen. Wie ich mir ___ beigebracht habe“.", "hint": "Buchumschlag", "a": "Deutschsein", "src": "Buchtitel"}, {"q": "Im Vorwort taucht das Bild des Chamäleons auf. Was bedeutet es für Sezgin, und ist es eher eine Belastung oder eine Fähigkeit?", "hint": "S. 8", "a": "Das Chamäleon steht für die Anpassung an die jeweilige Umgebung. Beides: Anpassung entsteht aus Druck, Sezgin kann sie sich aber bewusst „zum Instrument“ machen, also als Fähigkeit nutzen.", "src": "S. 8, Z. 29–31"}, {"q": "Am ersten Kita-Tag wird Tülin gefragt, ob ihre Mutter das Essensformular ausgefüllt hat. Sie sagt „Ja, bestimmt“. Stimmt das, und warum antwortet sie so?", "hint": "S. 28", "a": "Nein, sie lügt. Ihre Mutter füllt wegen ihrer gebrochenen Deutschkenntnisse nichts schriftlich aus (das machen Vater oder Bruder). Deutung: Tülin schützt ihre Mutter und will nicht auffallen (andere begründete Deutungen zulassen).", "src": "S. 28, Z. 21–26"}, {"q": "Tülin hat keine Verwandten im Erdbebengebiet. Warum trifft sie das Erdbeben trotzdem so stark? Nennt einen Grund aus dem Text.", "hint": "S. 74", "a": "Zum Beispiel: Ein Teil von ihr wird „für immer türkisch“ bleiben; die Almancıs fühlen sich schuldig, ihre Heimat verlassen zu haben; sie hat Schuld- und Schamgefühle, weil sie in Sicherheit ist.", "src": "S. 74, Z. 7 f. und Z. 20–23"}, {"q": "Im Vorwort heißt es, hybride Identitäten seien „mal zum Verhängnis und mal zum großen Vorteil“ geworden. Erklärt mit je einem Beispiel, warum beides stimmen kann.", "hint": "S. 8", "a": "Verhängnis: Man gehört nirgends ganz dazu und wird in beiden Ländern als anders wahrgenommen (Zerrissenheit). Vorteil: Man kennt zwei Sprachen und Kulturen und kann sich in beiden bewegen (doppelte Perspektive).", "src": "S. 8, Z. 4–8"}]}];
+const KEY = 'almanci-jeopardy-v1';
+const VALS = [100,200,300,400,500];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const fresh = (old) => ({
+  teams: old ? old.teams.map(t => ({n:t.n, p:0})) : [1,2,3,4,5].map(i => ({n:'Team ' + i, p:0})),
+  used: {}, turn: 0, hist: [], time: old ? old.time : 'auto',
+  chamOn: old ? old.chamOn : true, half: old ? old.half : true,
+  cham: Math.floor(Math.random() * 25)
+});
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !Array.isArray(S.teams)) S = fresh();
+const hot = window.claude && window.claude.hot;
+if (hot && hot.data && Array.isArray(hot.data.teams)) S = hot.data;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+if (hot && hot.snapshot) hot.snapshot(() => S);
+
+let cur = null, marks = {}, left = 0, tick = null, running = false;
+
+function draw() {
+  const b = $('board');
+  let h = DATA.map(c => `<div class="cat">${esc(c.cat)}</div>`).join('');
+  VALS.forEach((v, r) => DATA.forEach((c, k) => {
+    const id = k * 5 + r, u = S.used[id];
+    h += u ? `<button class="tile used" disabled data-who="${esc(u)}" aria-label="${esc(c.cat)} ${v}: gespielt">${v}</button>`
+           : `<button class="tile" data-id="${id}" aria-label="${esc(c.cat)} für ${v}">${v}</button>`;
+  }));
+  b.innerHTML = h;
+  S.turn = S.turn % S.teams.length;
+  $('turnName').textContent = S.teams[S.turn].n;
+  $('teams').innerHTML = S.teams.map((t, i) => `<div class="team${i === S.turn ? ' now' : ''}">
+    <b>${esc(t.n)}</b>
+    <div class="adj"><button data-adj="${i}" data-d="-50" aria-label="${esc(t.n)} minus 50">−</button><button data-adj="${i}" data-d="50" aria-label="${esc(t.n)} plus 50">+</button></div>
+    <div class="num">${t.p}</div></div>`).join('');
+  $('bUndo').disabled = !S.hist.length;
+  save();
+}
+
+function fmt(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function setClock() { $('clock').textContent = fmt(left); $('clock').classList.toggle('end', left === 0); }
+function stopT() { clearInterval(tick); tick = null; running = false; $('tStart').textContent = 'Start'; }
+function baseTime(v) { return S.time === 'auto' ? (v <= 200 ? 120 : v === 300 ? 180 : 240) : +S.time; }
+
+function open(id) {
+  const k = Math.floor(id / 5), r = id % 5, c = DATA[k], q = c.qs[r], v = VALS[r];
+  const dbl = S.chamOn && S.cham === id;
+  cur = {id, v: dbl ? v * 2 : v, base: v};
+  marks = {};
+  $('qLabel').textContent = `${c.cat} · ${v} Punkte${dbl ? ' × 2' : ''}`;
+  $('qHint').textContent = 'Hilfe: ' + q.hint;
+  $('qText').textContent = q.q;
+  $('aText').textContent = q.a;
+  $('aSrc').textContent = 'Fundstelle: ' + q.src;
+  $('qCham').classList.toggle('on', dbl);
+  $('ans').classList.remove('on'); $('award').classList.remove('on');
+  $('bShow').hidden = false; $('bAward').hidden = true;
+  stopT(); left = baseTime(v); setClock();
+  $('ovQ').classList.add('on'); $('bShow').focus();
+}
+
+function drawMarks() {
+  $('marks').innerHTML = S.teams.map((t, i) => {
+    const m = marks[i] || 0;
+    return `<div class="mk"><b>${esc(t.n)}</b><div>
+      <button data-mk="${i}" data-m="1" class="${m === 1 ? 'sel' : ''}" aria-pressed="${m === 1}">richtig</button>
+      ${S.half ? `<button data-mk="${i}" data-m="0.5" class="${m === 0.5 ? 'sel' : ''}" aria-pressed="${m === 0.5}">halb</button>` : ''}
+    </div></div>`;
+  }).join('');
+  const n = Object.values(marks).filter(Boolean).length;
+  $('bAward').textContent = n ? `Punkte eintragen (${n} ${n === 1 ? 'Team' : 'Teams'})` : 'Ohne Punkte weiter';
+}
+
+function award() {
+  const gains = S.teams.map((t, i) => Math.round((marks[i] || 0) * cur.v));
+  gains.forEach((g, i) => S.teams[i].p += g);
+  const who = gains.map((g, i) => g ? S.teams[i].n : null).filter(Boolean);
+  S.used[cur.id] = who.length ? who.join(', ') : '—';
+  S.hist.push({id: cur.id, gains, turn: S.turn});
+  S.turn = (S.turn + 1) % S.teams.length;
+  close();
+}
+
+function close() { stopT(); $('ovQ').classList.remove('on'); cur = null; draw(); }
+
+function undo() {
+  const h = S.hist.pop(); if (!h) return;
+  h.gains.forEach((g, i) => { if (S.teams[i]) S.teams[i].p -= g; });
+  delete S.used[h.id]; S.turn = h.turn; draw();
+}
+
+function openSet() {
+  $('sCount').innerHTML = [2,3,4,5,6,7,8].map(n => `<option value="${n}"${n === S.teams.length ? ' selected' : ''}>${n}</option>`).join('');
+  $('sTime').value = S.time; $('sCham').checked = S.chamOn; $('sHalf').checked = S.half;
+  names(); $('ovS').classList.add('on');
+}
+function names() {
+  const n = +$('sCount').value, old = [...document.querySelectorAll('#sNames input')].map(e => e.value);
+  $('sNames').innerHTML = Array.from({length: n}, (_, i) => {
+    const v = old[i] ?? (S.teams[i] ? S.teams[i].n : 'Team ' + (i + 1));
+    return `<label>Name Team ${i + 1}<input id="sN${i}" value="${esc(v)}" maxlength="24"></label>`;
+  }).join('');
+}
+function applySet() {
+  const n = +$('sCount').value;
+  S.teams = Array.from({length: n}, (_, i) => ({n: ($('sN' + i).value.trim() || 'Team ' + (i + 1)), p: S.teams[i] ? S.teams[i].p : 0}));
+  S.hist.forEach(h => { h.gains.length = n; for (let i = 0; i < n; i++) h.gains[i] = h.gains[i] || 0; });
+  S.time = $('sTime').value; S.chamOn = $('sCham').checked; S.half = $('sHalf').checked;
+}
+
+$('board').addEventListener('click', e => { const t = e.target.closest('.tile:not(.used)'); if (t) open(+t.dataset.id); });
+$('teams').addEventListener('click', e => { const b = e.target.closest('[data-adj]'); if (b) { S.teams[+b.dataset.adj].p += +b.dataset.d; draw(); } });
+$('bShow').onclick = () => { $('ans').classList.add('on'); $('award').classList.add('on'); $('bShow').hidden = true; $('bAward').hidden = false; stopT(); drawMarks(); };
+$('marks').addEventListener('click', e => { const b = e.target.closest('[data-mk]'); if (!b) return; const i = +b.dataset.mk, m = +b.dataset.m; marks[i] = marks[i] === m ? 0 : m; drawMarks(); });
+$('bAward').onclick = award;
+$('bBack').onclick = close;
+$('tStart').onclick = () => {
+  if (running) { stopT(); return; }
+  if (left === 0) left = baseTime(cur.base);
+  running = true; $('tStart').textContent = 'Pause';
+  tick = setInterval(() => { left = Math.max(0, left - 1); setClock(); if (!left) stopT(); }, 1000);
+};
+$('tPlus').onclick = () => { left += 30; setClock(); };
+$('tReset').onclick = () => { stopT(); left = baseTime(cur.base); setClock(); };
+$('bUndo').onclick = undo;
+$('bSet').onclick = openSet;
+$('sCount').onchange = names;
+$('sOk').onclick = () => { applySet(); $('ovS').classList.remove('on'); draw(); };
+$('sNew').onclick = () => { applySet(); S = fresh(S); $('ovS').classList.remove('on'); draw(); };
+$('ovS').addEventListener('click', e => { if (e.target.id === 'ovS') $('ovS').classList.remove('on'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('ovS').classList.contains('on')) $('ovS').classList.remove('on'); else if (cur) close(); } });
+
+draw();
+}
+</script>
+</body>
+</html>
